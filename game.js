@@ -167,3 +167,47 @@ function updateAlignmentStatus() {
 
 ballastControls.addEventListener("click", updateAlignmentStatus);
 updateAlignmentStatus();
+const launchButton = document.createElement("button");
+launchButton.type = "button";
+launchButton.textContent = "Chart lane";
+ballastControls.after(launchButton);
+
+function drawVessel(x, y) {
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(x, y, 9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+launchButton.addEventListener("click", () => {
+  if (mirrorNotch !== targetNotch) {
+    alignmentStatus.textContent = "Align the mirror before launching.";
+    return;
+  }
+
+  launchButton.disabled = true;
+  for (const button of ballastControls.querySelectorAll("button")) {
+    button.disabled = true;
+  }
+  alignmentStatus.textContent = "Crossing the lane…";
+
+  const chart = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const departureTime = performance.now();
+
+  function animateCrossing(now) {
+    const progress = Math.min((now - departureTime) / 1800, 1);
+    const x = startRig.x + (beacon.x - startRig.x) * progress;
+    const y = startRig.y + (beacon.y - startRig.y) * progress;
+
+    ctx.putImageData(chart, 0, 0);
+    drawVessel(x, y);
+
+    if (progress < 1) {
+      requestAnimationFrame(animateCrossing);
+    } else {
+      alignmentStatus.textContent = "Beacon reached!";
+    }
+  }
+
+  requestAnimationFrame(animateCrossing);
+});
