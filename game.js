@@ -74,7 +74,19 @@ levels.push({
   lowerRig: { x: 380, y: 235 }
 });
 
-const levelHashes = ["#level1", "#level2", "#level3"];
+levels.push({
+  name: "Countercurrent",
+  pressureSeconds: 20,
+  rigs: [
+    { x: 90,  y: 185 },
+    { x: 245, y: 95 },
+    { x: 400, y: 220 },
+    { x: 555, y: 105 },
+    { x: 710, y: 170 }
+  ]
+});
+
+const levelHashes = levels.map((level, index) => `#level${index + 1}`);
 const levelIndex = Math.max(0, levelHashes.indexOf(location.hash));
 const currentLevel = levels[levelIndex];
 let leg = 0;
@@ -405,7 +417,7 @@ if (levelIndex >= 1) {
   }, 5000);
 }
 let pressureTimer;
-const pressureLimitMs = 24000;
+const pressureLimitMs = (currentLevel.pressureSeconds ?? 24) * 1000;
 let pressureDeadline = null;
 
 function startPressureTimer() {
