@@ -53,8 +53,19 @@ function drawVent(x, topY) {
 drawTrench();
 drawVent(140, 265);
 drawVent(640, 245);
-const startRig = { x: 110, y: 160 };
-const beacon = { x: 690, y: 160 };
+const levels = [
+  {
+    name: "First Sounding",
+    rigs: [
+      { x: 110, y: 160 },
+      { x: 690, y: 160 }
+    ]
+  }
+];
+
+const currentLevel = levels[0];
+const startRig = currentLevel.rigs[0];
+const beacon = currentLevel.rigs[currentLevel.rigs.length - 1];
 
 // Draw the sea lane between the two points.
 ctx.strokeStyle = "#86b9be";
