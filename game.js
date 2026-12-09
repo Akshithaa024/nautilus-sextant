@@ -53,3 +53,41 @@ function drawVent(x, topY) {
 drawTrench();
 drawVent(140, 265);
 drawVent(640, 245);
+const startRig = { x: 110, y: 160 };
+const beacon = { x: 690, y: 160 };
+
+// Draw the sea lane between the two points.
+ctx.strokeStyle = "#86b9be";
+ctx.lineWidth = 2;
+ctx.setLineDash([6, 8]);
+ctx.beginPath();
+ctx.moveTo(startRig.x, startRig.y);
+ctx.lineTo(beacon.x, beacon.y);
+ctx.stroke();
+ctx.setLineDash([]);
+
+// Draw the starting rig as a gold ring.
+ctx.fillStyle = "#10333d";
+ctx.strokeStyle = "#ffd479";
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.arc(startRig.x, startRig.y, 24, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+
+// Draw the beacon as a turquoise diamond.
+ctx.fillStyle = "#80f5dc";
+ctx.beginPath();
+ctx.moveTo(beacon.x, beacon.y - 16);
+ctx.lineTo(beacon.x + 12, beacon.y);
+ctx.lineTo(beacon.x, beacon.y + 16);
+ctx.lineTo(beacon.x - 12, beacon.y);
+ctx.closePath();
+ctx.fill();
+
+// Label both ends of the lane.
+ctx.fillStyle = "#ffffff";
+ctx.font = "16px Arial";
+ctx.textAlign = "center";
+ctx.fillText("Start rig", startRig.x, startRig.y + 48);
+ctx.fillText("Beacon", beacon.x, beacon.y + 48);
