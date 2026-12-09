@@ -87,6 +87,7 @@ levels.push({
 });
 levels.push({
   name: "The Last Meridian",
+  pressureSeconds: 18,
   rigs: [
     { x: 70,  y: 165 },
     { x: 230, y: 90 },
@@ -206,7 +207,7 @@ function thermalOffset(rigIndex) {
   if (levelIndex === 0) return 0;
 
   const elapsed = performance.now() - thermalStart;
-  const stagger = levelIndex === 3 ? rigIndex * 2000 : 0;
+  const stagger = levelIndex >= 3 ? rigIndex * 2000 : 0;
   return Math.floor((elapsed + stagger) / 5000) % 2;
 }
 
@@ -255,7 +256,7 @@ canvas.after(ballastControls);
 function turnMirror(step) {
   // Move one notch around the eight-position ring.
   mirrorNotch = (mirrorNotch + step + 8) % 8;
-  if (levelIndex === 3) {
+  if (levelIndex >= 3) {
   const nextSetting = beacon.ballastNotch ?? 0;
   beacon.ballastNotch = (nextSetting - step + 8) % 8;
 }
@@ -488,7 +489,7 @@ function showReadings() {
   }
 
   let phase = thermalOffset(leg) ? "Expansion (+1)" : "Contraction (+0)";
-  if (levelIndex === 3) {
+  if (levelIndex >= 3) {
   const nextPhase = thermalOffset(leg + 1) ? "Expansion" : "Contraction";
   const nextBallast = beacon.ballastNotch ?? 0;
 phase += ` • Next rig: ${nextPhase} • Next ballast: ${nextBallast}/8`;
