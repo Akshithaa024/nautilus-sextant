@@ -207,12 +207,12 @@ ctx.fillText("Start rig", startRig.x, startRig.y + 48);
 drawCurrentLeg();
 // The rig has 8 positions, like a compass. Notch 0 points straight up.
 let mirrorNotch = 0;
-const thermalStart = ;
+const thermalStart = gameNow();
 
 function thermalOffset(rigIndex) {
   if (levelIndex === 0) return 0;
 
-  const elapsed =  - thermalStart;
+  const elapsed = gameNow() - thermalStart;
   const stagger = levelIndex >= 3 ? rigIndex * 2000 : 0;
   return Math.floor((elapsed + stagger) / 5000) % 2;
 }
@@ -325,7 +325,7 @@ launchButton.addEventListener("click", () => {
   alignmentStatus.textContent = "Crossing the lane…";
 
   const chart = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const departureTime = ;
+  const departureTime = gameNow();
 
   function animateCrossing(now) {
     now = gameNow();
@@ -490,7 +490,7 @@ function startPressureTimer() {
       button.disabled = true;
     }
     alignmentStatus.textContent = "Pressure limit reached! Click Restart.";
-  },  clearInterval(pressureTimer);
+    clearInterval(pressureTimer);
 }, 100);
 }
 
@@ -515,7 +515,7 @@ phase += ` • Next rig: ${nextPhase} • Next ballast: ${nextBallast}/8`;
   let pressureText = "Timer off";
 
   if (pressureDeadline !== null) {
-    const seconds = Math.max(0, Math.ceil((pressureDeadline - ) / 1000));
+   const seconds = Math.max(0, Math.ceil((pressureDeadline - gameNow()) / 1000));
     pressureText = `${seconds}s left to launch`;
   }
 
