@@ -1,3 +1,9 @@
+let pausedAt = null;
+let pausedDuration = 0;
+
+function gameNow() {
+  return (pausedAt ?? performance.now()) - pausedDuration;
+}
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -201,12 +207,12 @@ ctx.fillText("Start rig", startRig.x, startRig.y + 48);
 drawCurrentLeg();
 // The rig has 8 positions, like a compass. Notch 0 points straight up.
 let mirrorNotch = 0;
-const thermalStart = performance.now();
+const thermalStart = ;
 
 function thermalOffset(rigIndex) {
   if (levelIndex === 0) return 0;
 
-  const elapsed = performance.now() - thermalStart;
+  const elapsed =  - thermalStart;
   const stagger = levelIndex >= 3 ? rigIndex * 2000 : 0;
   return Math.floor((elapsed + stagger) / 5000) % 2;
 }
@@ -314,14 +320,15 @@ launchButton.addEventListener("click", () => {
   for (const button of ballastControls.querySelectorAll("button")) {
     button.disabled = true;
   }
-  clearTimeout(pressureTimer);
+  clearInterval(pressureTimer);
   pressureDeadline = null;
   alignmentStatus.textContent = "Crossing the lane…";
 
   const chart = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const departureTime = performance.now();
+  const departureTime = ;
 
   function animateCrossing(now) {
+    now = gameNow();
     const progress = Math.min((now - departureTime) / 1800, 1);
     const x = startRig.x + (beacon.x - startRig.x) * progress;
     const y = startRig.y + (beacon.y - startRig.y) * progress;
@@ -430,6 +437,7 @@ function drawShoal(group) {
 }
 
 function animateShoal(time) {
+    	time = gameNow();
   fishCtx.clearRect(0, 0, fishLayer.width, fishLayer.height);
 
   if (activeLowerRig() && leg === 0) {
@@ -472,16 +480,18 @@ const pressureLimitMs = (currentLevel.pressureSeconds ?? 24) * 1000;
 let pressureDeadline = null;
 
 function startPressureTimer() {
-  clearTimeout(pressureTimer);
+  clearInterval(pressureTimer);
   if (levelIndex === 0) return;
-  pressureDeadline = performance.now() + pressureLimitMs;
-  pressureTimer = setTimeout(() => {
+  pressureDeadline = gameNow() + pressureLimitMs;
+  pressureTimer = setInterval(() => {
+  if (pausedAt !== null || gameNow() < pressureDeadline) return;
     launchButton.disabled = true;
     for (const button of ballastControls.querySelectorAll("button")) {
       button.disabled = true;
     }
     alignmentStatus.textContent = "Pressure limit reached! Click Restart.";
-  },}, pressureLimitMs);
+  },  clearInterval(pressureTimer);
+}, 100);
 }
 
 startPressureTimer();
@@ -505,7 +515,7 @@ phase += ` • Next rig: ${nextPhase} • Next ballast: ${nextBallast}/8`;
   let pressureText = "Timer off";
 
   if (pressureDeadline !== null) {
-    const seconds = Math.max(0, Math.ceil((pressureDeadline - performance.now()) / 1000));
+    const seconds = Math.max(0, Math.ceil((pressureDeadline - ) / 1000));
     pressureText = `${seconds}s left to launch`;
   }
 
@@ -536,3 +546,21 @@ if (currentLevel.lowerRig) {
     updateAlignmentStatus();
   });
 }
+const pauseButton = document.createElement("button");
+pauseButton.type = "button";
+pauseButton.textContent = "Pause";
+restartButton.after(pauseButton);
+
+pauseButton.onclick = () => {
+  if (pausedAt === null) {
+    pausedAt = performance.now();
+    pauseButton.textContent = "Resume";
+  } else {
+    pausedDuration += performance.now() - pausedAt;
+    pausedAt = null;
+    pauseButton.textContent = "Pause";
+  }
+
+  ballastControls.inert = pausedAt !== null;
+  launchButton.inert = pausedAt !== null;
+};
