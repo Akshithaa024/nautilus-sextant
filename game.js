@@ -129,3 +129,29 @@ function drawMirror() {
 }
 
 drawMirror();
+const ballastControls = document.createElement("div");
+canvas.after(ballastControls);
+
+function turnMirror(step) {
+  // Move one notch around the eight-position ring.
+  mirrorNotch = (mirrorNotch + step + 8) % 8;
+
+  // Paint over the old arm before drawing the new one.
+  ctx.fillStyle = "#10333d";
+  ctx.beginPath();
+  ctx.arc(startRig.x, startRig.y, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawMirror();
+}
+
+function addBallastButton(label, step) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", () => turnMirror(step));
+  ballastControls.appendChild(button);
+}
+
+addBallastButton("− Ballast", -1);
+addBallastButton("+ Ballast", 1);
