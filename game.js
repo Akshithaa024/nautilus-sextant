@@ -209,14 +209,14 @@ launchButton.addEventListener("click", () => {
     });
 
     if (hitFish) {
-      alignmentStatus.textContent = "Shoal collision! Refresh to try again.";
+      alignmentStatus.textContent = "Shoal collision! Click Restart to try again.";
       return;
     }
 
     if (progress < 1) {
       requestAnimationFrame(animateCrossing);
     } else {
-      alignmentStatus.textContent = "Beacon reached!";
+      alignmentStatus.textContent = "Level 1 complete! Beacon reached";
     }
   }
 
@@ -263,3 +263,11 @@ function animateShoal(time) {
 }
 
 requestAnimationFrame(animateShoal);
+const restartButton = document.createElement("button");
+restartButton.type = "button";
+restartButton.textContent = "Restart";
+launchButton.after(restartButton);
+
+restartButton.addEventListener("click", () => {
+  window.location.reload();
+});
