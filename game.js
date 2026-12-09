@@ -91,3 +91,41 @@ ctx.font = "16px Arial";
 ctx.textAlign = "center";
 ctx.fillText("Start rig", startRig.x, startRig.y + 48);
 ctx.fillText("Beacon", beacon.x, beacon.y + 48);
+// The rig has 8 positions, like a compass. Notch 0 points straight up.
+let mirrorNotch = 0;
+const targetNotch = 2;
+
+function notchAngle(notch) {
+  return (notch * Math.PI) / 4 - Math.PI / 2;
+}
+
+function drawMirror() {
+  const angle = notchAngle(mirrorNotch);
+
+  // Draw the gold arm from the centre of the ring.
+  ctx.strokeStyle = "#ffd479";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(startRig.x, startRig.y);
+  ctx.lineTo(
+    startRig.x + 20 * Math.cos(angle),
+    startRig.y + 20 * Math.sin(angle)
+  );
+  ctx.stroke();
+
+  // Place a small gold target just outside the ring.
+  const targetAngle = notchAngle(targetNotch);
+  const x = startRig.x + 32 * Math.cos(targetAngle);
+  const y = startRig.y + 32 * Math.sin(targetAngle);
+
+  ctx.fillStyle = "#ffd479";
+  ctx.beginPath();
+  ctx.moveTo(x, y - 5);
+  ctx.lineTo(x + 5, y);
+  ctx.lineTo(x, y + 5);
+  ctx.lineTo(x - 5, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+drawMirror();
