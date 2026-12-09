@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nautilus Sextant Tests</title>
+</head>
+<body>
+  <h1>Nautilus Sextant Tests</h1>
+  <pre id="results">Running tests…</pre>
+  <canvas id="gameCanvas" width="800" height="350"></canvas>
+
+  <script>
+    location.hash = "level2";
+    let testTime = 0;
+    const frames = [];
+    const timers = new Map();
+    let timerId = 0;
+
+    performance.now = () => testTime;
+    window.requestAnimationFrame = callback => frames.push(callback);
+    window.setInterval = (callback, delay) => {
+      timers.set(++timerId, { callback, delay });
+      return timerId;
+    };
+    window.clearInterval = id => timers.delete(id);
+
+    function advanceCrossing(milliseconds) {
+      testTime += milliseconds;
+      const index = frames.findIndex(fn => fn.name === "animateCrossing");
+      if (index < 0) throw new Error("No vessel crossing was scheduled");
+      frames.splice(index, 1)[0](testTime);
+    }
+  </script>
+
+  <script src="game.js"></script>
+
+  <script>
+    const results = document.getElementById("results");
+    results.textContent = "";
+
+    function check(name, passed) {
+      results.textContent += `${passed ? "PASS" : "FAIL"} — ${name}\n`;
+      if (!passed) throw new Error(name);
+    }
+
+    try {
+      decreaseBallast.click();
+      check("Turning left from notch 0 wraps to notch 7", mirrorNotch === 7);
+
+      launchButton.click();
+      check("An unaligned mirror blocks launch",
+        !frames.some(fn => fn.name === "animateCrossing"));
+
+      // Make the first crossing safe and arrive at the relay.
+      testTime = 3000;
+      shoal.y = -1000;
+      increaseBallast.click(); // 7 → 0
+      increaseBallast.click(); // 0 → 1
+      increaseBallast.click(); // 1 → 2, aligned
+      launchButton.click();
+      advanceCrossing(1800);
+
+      check("The first crossing reaches the relay", leg === 1);
+      check("Docking gives a fresh 24 seconds",
+        pressureDeadline - gameNow() === 24000);
+      check("The next chart stays hidden at an intermediate relay",
+        levelButton.hidden);
+
+      // Put a fish directly in the vessel's path halfway across leg 2.
+      while (effectiveNotch() !== targetNotch) turnMirror(1);
+      shoal.x = (startRig.x + beacon.x) / 2;
+      shoal.y = (startRig.y + beacon.y) / 2;
+      launchButton.click();
+      advanceCrossing(900);
+
+      check("Hitting a shoal stops the crossing",
+        alignmentStatus.textContent.includes("Shoal collision") &&
+        !frames.some(fn => fn.name === "animateCrossing"));
+    } catch (error) {
+      results.textContent += `Stopped: ${error.message}\n`;
+    }
+  </script>
+</body>
+</html>
