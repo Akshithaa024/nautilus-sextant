@@ -178,10 +178,18 @@ ctx.fillText("Start rig", startRig.x, startRig.y + 48);
 drawCurrentLeg();
 // The rig has 8 positions, like a compass. Notch 0 points straight up.
 let mirrorNotch = 0;
-let heatOffset = 0;
+const thermalStart = performance.now();
+
+function thermalOffset(rigIndex) {
+  if (levelIndex === 0) return 0;
+
+  const elapsed = performance.now() - thermalStart;
+  const stagger = levelIndex === 3 ? rigIndex * 2000 : 0;
+  return Math.floor((elapsed + stagger) / 5000) % 2;
+}
 
 function effectiveNotch() {
-  return (mirrorNotch + heatOffset) % 8;
+  	return (mirrorNotch + thermalOffset(leg)) % 8;
 }
 let targetNotch = currentLevel.lowerRig ? 1 : 2;
 
@@ -406,15 +414,19 @@ restartButton.addEventListener("click", () => {
   window.location.reload();
 });
 if (levelIndex >= 1) {
+  let lastOffset = thermalOffset(leg);
+
   setInterval(() => {
-    heatOffset = 1 - heatOffset;
+    const offset = thermalOffset(leg);
+    if (offset === lastOffset) return;
+    lastOffset = offset;
 
     if (!launchButton.disabled) {
       drawCurrentLeg();
       drawMirror();
       updateAlignmentStatus();
     }
-  }, 5000);
+  }, 100);
 }
 let pressureTimer;
 const pressureLimitMs = (currentLevel.pressureSeconds ?? 24) * 1000;
@@ -445,7 +457,11 @@ function showReadings() {
     return;
   }
 
-  const phase = heatOffset === 1 ? "Expansion (+1)" : "Contraction (+0)";
+  let phase = thermalOffset(leg) ? "Expansion (+1)" : "Contraction (+0)";
+  if (levelIndex === 3) {
+  const nextPhase = thermalOffset(leg + 1) ? "Expansion" : "Contraction";
+  phase += ` • Next rig: ${nextPhase}`;
+}
   let pressureText = "Timer off";
 
   if (pressureDeadline !== null) {
