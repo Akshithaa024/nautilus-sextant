@@ -228,6 +228,7 @@ launchButton.addEventListener("click", () => {
     button.disabled = true;
   }
   clearTimeout(pressureTimer);
+  pressureDeadline = null;
   alignmentStatus.textContent = "Crossing the lane…";
 
   const chart = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -339,18 +340,44 @@ if (levelIndex === 1) {
   }, 5000);
 }
 let pressureTimer;
+const pressureLimitMs = 24000;
+let pressureDeadline = null;
 
 function startPressureTimer() {
   clearTimeout(pressureTimer);
   if (levelIndex !== 1) return;
-
+  pressureDeadline = performance.now() + pressureLimitMs;
   pressureTimer = setTimeout(() => {
     launchButton.disabled = true;
     for (const button of ballastControls.querySelectorAll("button")) {
       button.disabled = true;
     }
     alignmentStatus.textContent = "Pressure limit reached! Click Restart.";
-  }, 24000);
+  },}, pressureLimitMs);
 }
 
 startPressureTimer();
+const readings = document.createElement("p");
+ballastControls.before(readings);
+
+function showReadings() {
+  const legText = `Leg ${leg + 1} of ${currentLevel.rigs.length - 1}`;
+
+  if (levelIndex === 0) {
+    readings.textContent = `${legText} • Stable temperature • Pressure safe`;
+    return;
+  }
+
+  const phase = heatOffset === 1 ? "Expansion (+1)" : "Contraction (+0)";
+  let pressureText = "Timer off";
+
+  if (pressureDeadline !== null) {
+    const seconds = Math.max(0, Math.ceil((pressureDeadline - performance.now()) / 1000));
+    pressureText = `${seconds}s left to launch`;
+  }
+
+  readings.textContent = `${legText} • ${phase} • ${pressureText}`;
+}
+
+showReadings();
+setInterval(showReadings, 200);
