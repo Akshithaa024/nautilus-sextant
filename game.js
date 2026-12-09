@@ -201,6 +201,17 @@ launchButton.addEventListener("click", () => {
 
     ctx.putImageData(chart, 0, 0);
     drawVessel(x, y);
+        const fishOffsets = [[-12, -7], [8, 0], [-12, 7]];
+    const hitFish = fishOffsets.some(([dx, dy]) => {
+      const gapX = x - (shoal.x + dx);
+      const gapY = y - (shoal.y + dy);
+      return (gapX / 16) ** 2 + (gapY / 8) ** 2 <= 1;
+    });
+
+    if (hitFish) {
+      alignmentStatus.textContent = "Shoal collision! Refresh to try again.";
+      return;
+    }
 
     if (progress < 1) {
       requestAnimationFrame(animateCrossing);
