@@ -564,3 +564,40 @@ pauseButton.onclick = () => {
   ballastControls.inert = pausedAt !== null;
   launchButton.inert = pausedAt !== null;
 };
+const [decreaseBallast, increaseBallast] =
+  ballastControls.querySelectorAll("button");
+
+const keyboardHint = document.createElement("p");
+keyboardHint.textContent =
+  "← / → Ballast · L Switch lane · Space Launch · P Pause or resume";
+pauseButton.after(keyboardHint);
+
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+
+  const key = event.key.toLowerCase();
+
+  if (key === "p") {
+    pauseButton.click();
+    return;
+  }
+
+  if (pausedAt !== null) return;
+
+  let button;
+  switch (key) {
+    case "arrowleft":  button = decreaseBallast; break;
+    case "arrowright": button = increaseBallast; break;
+    case "l":          button = laneButton; break;
+    case " ":
+      // Let Space activate a focused button normally.
+      if (event.target.closest("button")) return;
+      button = launchButton;
+      break;
+    default: return;
+  }
+
+  if (!button || button.hidden || button.disabled) return;
+  event.preventDefault();
+  button.click();
+});
