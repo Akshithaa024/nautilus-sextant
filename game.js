@@ -155,3 +155,15 @@ function addBallastButton(label, step) {
 
 addBallastButton("− Ballast", -1);
 addBallastButton("+ Ballast", 1);
+const alignmentStatus = document.createElement("p");
+alignmentStatus.setAttribute("role", "status");
+ballastControls.after(alignmentStatus);
+
+function updateAlignmentStatus() {
+  alignmentStatus.textContent = mirrorNotch === targetNotch
+    ? "Mirror aligned. Ready to chart the lane."
+    : "Turn the mirror toward the gold diamond.";
+}
+
+ballastControls.addEventListener("click", updateAlignmentStatus);
+updateAlignmentStatus();
