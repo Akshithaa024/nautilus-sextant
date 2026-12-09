@@ -64,20 +64,31 @@ const levels = [
   }
 ];
 
-const levelIndex = location.hash === "#level2" ? 1 : 0;
+levels.push({
+  name: "The Divided Trench",
+  rigs: [
+    { x: 110, y: 160 },
+    { x: 380, y: 90 },
+    { x: 690, y: 160 }
+  ],
+  lowerRig: { x: 380, y: 235 }
+});
+
+const levelHashes = ["#level1", "#level2", "#level3"];
+const levelIndex = Math.max(0, levelHashes.indexOf(location.hash));
 const currentLevel = levels[levelIndex];
 let leg = 0;
 let startRig = currentLevel.rigs[leg];
 let beacon = currentLevel.rigs[leg + 1];
 
 const levelButton = document.createElement("button");
-levelButton.textContent = levelIndex === 0
-  ? "Open Level 2 · Pressure Shelf"
-  : "Open Level 1 · First Sounding";
+const nextLevelIndex = (levelIndex + 1) % levels.length;
+levelButton.textContent =
+  `Open Level ${nextLevelIndex + 1} · ${levels[nextLevelIndex].name}`;
 canvas.before(levelButton);
 
 levelButton.onclick = () => {
-  location.hash = levelIndex === 0 ? "level2" : "level1";
+  location.hash = levelHashes[nextLevelIndex];
   location.reload();
 };
 
@@ -85,6 +96,35 @@ function drawCurrentLeg() {
   drawTrench();
   drawVent(140, 265);
   drawVent(640, 245);
+  if (currentLevel.lowerRig && leg === 0) {
+  const [entry, upperRig, exit] = currentLevel.rigs;
+  const lowerRig = currentLevel.lowerRig;
+
+  ctx.save();
+  ctx.strokeStyle = "#7ba5b3";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 7]);
+
+  // Show both passages meeting again at the final beacon.
+  ctx.beginPath();
+  ctx.moveTo(entry.x, entry.y);
+  ctx.lineTo(lowerRig.x, lowerRig.y);
+  ctx.lineTo(exit.x, exit.y);
+  ctx.lineTo(upperRig.x, upperRig.y);
+  ctx.lineTo(entry.x, entry.y);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(lowerRig.x, lowerRig.y, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "14px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("Lower relay", lowerRig.x, lowerRig.y + 25);
+  ctx.fillText("Beacon", exit.x, exit.y + 25);
+  ctx.restore();
+}
     // Draw the sea lane between the two points.
 ctx.strokeStyle = "#86b9be";
 ctx.lineWidth = 2;
@@ -131,7 +171,7 @@ let heatOffset = 0;
 function effectiveNotch() {
   return (mirrorNotch + heatOffset) % 8;
 }
-const targetNotch = 2;
+let targetNotch = currentLevel.lowerRig ? 1 : 2;
 
 function notchAngle(notch) {
   return (notch * Math.PI) / 4 - Math.PI / 2;
@@ -241,13 +281,13 @@ launchButton.addEventListener("click", () => {
 
     ctx.putImageData(chart, 0, 0);
     drawVessel(x, y);
-        const fishOffsets = [[-12, -7], [8, 0], [-12, 7]];
-    const hitFish = fishOffsets.some(([dx, dy]) => {
-      const gapX = x - (shoal.x + dx);
-      const gapY = y - (shoal.y + dy);
-      return (gapX / 16) ** 2 + (gapY / 8) ** 2 <= 1;
-    });
-
+            const hitFish = visibleShoals().some(group =>
+      fishOffsets.some(([dx, dy]) => {
+        const gapX = x - (group.x + dx);
+        const gapY = y - (group.y + dy);
+        return (gapX / 16) ** 2 + (gapY / 8) ** 2 <= 1;
+      })
+    );
     if (hitFish) {
       alignmentStatus.textContent = "Shoal collision! Click Restart to try again.";
       return;
@@ -258,7 +298,9 @@ launchButton.addEventListener("click", () => {
     } else {
             if (leg + 2 < currentLevel.rigs.length) {
         leg += 1;
-        startRig = currentLevel.rigs[leg];
+        startRig = beacon;
+targetNotch = 2;
+if (laneButton) laneButton.hidden = true;
         beacon = currentLevel.rigs[leg + 1];
         mirrorNotch = 0;
         shoal.x = (startRig.x + beacon.x) / 2;
@@ -295,14 +337,25 @@ scene.appendChild(fishLayer);
 const fishCtx = fishLayer.getContext("2d");
 const shoal = { x: (startRig.x + beacon.x) / 2, y: startRig.y };
 
-function animateShoal(time) {
-  shoal.y = startRig.y + 65 * Math.sin(time / 1000);
-  fishCtx.clearRect(0, 0, fishLayer.width, fishLayer.height);
+const fishOffsets = [[-12, -7], [8, 0], [-12, 7]];
+const lowerShoal = { x: 0, y: 0 };
+
+function visibleShoals() {
+  return currentLevel.lowerRig && leg === 0 ? [shoal, lowerShoal] : [shoal];
+}
+
+function positionShoal(group, destination, time, phase) {
+  group.x = (startRig.x + destination.x) / 2;
+  group.y = (startRig.y + destination.y) / 2
+    + 65 * Math.sin(time / 1000 + phase);
+}
+
+function drawShoal(group) {
   fishCtx.fillStyle = "#ffab83";
 
-  for (const [dx, dy] of [[-12, -7], [8, 0], [-12, 7]]) {
-    const x = shoal.x + dx;
-    const y = shoal.y + dy;
+  for (const [dx, dy] of fishOffsets) {
+    const x = group.x + dx;
+    const y = group.y + dy;
 
     fishCtx.beginPath();
     fishCtx.ellipse(x, y, 7, 3, 0, 0, Math.PI * 2);
@@ -315,7 +368,19 @@ function animateShoal(time) {
     fishCtx.closePath();
     fishCtx.fill();
   }
+}
 
+function animateShoal(time) {
+  fishCtx.clearRect(0, 0, fishLayer.width, fishLayer.height);
+
+  if (currentLevel.lowerRig && leg === 0) {
+    positionShoal(shoal, currentLevel.rigs[1], time, 0);
+    positionShoal(lowerShoal, currentLevel.lowerRig, time, Math.PI / 2);
+  } else {
+    positionShoal(shoal, beacon, time, 0);
+  }
+
+  visibleShoals().forEach(drawShoal);
   requestAnimationFrame(animateShoal);
 }
 
@@ -328,7 +393,7 @@ launchButton.after(restartButton);
 restartButton.addEventListener("click", () => {
   window.location.reload();
 });
-if (levelIndex === 1) {
+if (levelIndex >= 1) {
   setInterval(() => {
     heatOffset = 1 - heatOffset;
 
@@ -345,7 +410,7 @@ let pressureDeadline = null;
 
 function startPressureTimer() {
   clearTimeout(pressureTimer);
-  if (levelIndex !== 1) return;
+  if (levelIndex === 0) return;
   pressureDeadline = performance.now() + pressureLimitMs;
   pressureTimer = setTimeout(() => {
     launchButton.disabled = true;
@@ -381,3 +446,25 @@ function showReadings() {
 
 showReadings();
 setInterval(showReadings, 200);
+let laneButton = null;
+
+if (currentLevel.lowerRig) {
+  laneButton = document.createElement("button");
+  laneButton.type = "button";
+  laneButton.textContent = "Switch to lower lane";
+  ballastControls.appendChild(laneButton);
+
+  laneButton.addEventListener("click", () => {
+    const chooseLower = beacon !== currentLevel.lowerRig;
+
+    beacon = chooseLower ? currentLevel.lowerRig : currentLevel.rigs[1];
+    targetNotch = chooseLower ? 3 : 1;
+    laneButton.textContent = chooseLower
+      ? "Switch to upper lane"
+      : "Switch to lower lane";
+
+    drawCurrentLeg();
+    drawMirror();
+    updateAlignmentStatus();
+  });
+}
