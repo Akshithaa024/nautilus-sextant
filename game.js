@@ -56,18 +56,36 @@ drawVent(640, 245);
 const levels = [
   {
     name: "First Sounding",
-    rigs: [
-      { x: 110, y: 160 },
-      { x: 690, y: 160 }
-    ]
+    rigs: [{ x: 110, y: 160 }, { x: 690, y: 160 }]
+  },
+  {
+    name: "Pressure Shelf",
+    rigs: [{ x: 110, y: 160 }, { x: 400, y: 95 }, { x: 690, y: 160 }]
   }
 ];
 
-const currentLevel = levels[0];
-const startRig = currentLevel.rigs[0];
-const beacon = currentLevel.rigs[currentLevel.rigs.length - 1];
+const levelIndex = location.hash === "#level2" ? 1 : 0;
+const currentLevel = levels[levelIndex];
+let leg = 0;
+let startRig = currentLevel.rigs[leg];
+let beacon = currentLevel.rigs[leg + 1];
 
-// Draw the sea lane between the two points.
+const levelButton = document.createElement("button");
+levelButton.textContent = levelIndex === 0
+  ? "Open Level 2 · Pressure Shelf"
+  : "Open Level 1 · First Sounding";
+canvas.before(levelButton);
+
+levelButton.onclick = () => {
+  location.hash = levelIndex === 0 ? "level2" : "level1";
+  location.reload();
+};
+
+function drawCurrentLeg() {
+  drawTrench();
+  drawVent(140, 265);
+  drawVent(640, 245);
+    // Draw the sea lane between the two points.
 ctx.strokeStyle = "#86b9be";
 ctx.lineWidth = 2;
 ctx.setLineDash([6, 8]);
@@ -101,7 +119,11 @@ ctx.fillStyle = "#ffffff";
 ctx.font = "16px Arial";
 ctx.textAlign = "center";
 ctx.fillText("Start rig", startRig.x, startRig.y + 48);
-ctx.fillText("Beacon", beacon.x, beacon.y + 48);
+  const isFinalLeg = leg === currentLevel.rigs.length - 2;
+  ctx.fillText(isFinalLeg ? "Beacon" : "Relay rig", beacon.x, beacon.y + 48);
+}
+
+drawCurrentLeg();
 // The rig has 8 positions, like a compass. Notch 0 points straight up.
 let mirrorNotch = 0;
 const targetNotch = 2;
@@ -227,7 +249,23 @@ launchButton.addEventListener("click", () => {
     if (progress < 1) {
       requestAnimationFrame(animateCrossing);
     } else {
-      alignmentStatus.textContent = "Level 1 complete! Beacon reached";
+            if (leg + 2 < currentLevel.rigs.length) {
+        leg += 1;
+        startRig = currentLevel.rigs[leg];
+        beacon = currentLevel.rigs[leg + 1];
+        mirrorNotch = 0;
+        shoal.x = (startRig.x + beacon.x) / 2;
+
+        drawCurrentLeg();
+        drawMirror();
+        launchButton.disabled = false;
+        for (const button of ballastControls.querySelectorAll("button")) {
+          button.disabled = false;
+        }
+        alignmentStatus.textContent = "Relay reached! Align the mirror again.";
+      } else {
+        alignmentStatus.textContent = `${currentLevel.name} complete! Beacon reached.`;
+      }
     }
   }
 
