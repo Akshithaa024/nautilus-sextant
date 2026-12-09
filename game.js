@@ -227,6 +227,7 @@ launchButton.addEventListener("click", () => {
   for (const button of ballastControls.querySelectorAll("button")) {
     button.disabled = true;
   }
+  clearTimeout(pressureTimer);
   alignmentStatus.textContent = "Crossing the lane…";
 
   const chart = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -268,6 +269,7 @@ launchButton.addEventListener("click", () => {
           button.disabled = false;
         }
         alignmentStatus.textContent = "Relay reached! Align the mirror again.";
+        startPressureTimer();
       } else {
         alignmentStatus.textContent = `${currentLevel.name} complete! Beacon reached.`;
       }
@@ -336,3 +338,19 @@ if (levelIndex === 1) {
     }
   }, 5000);
 }
+let pressureTimer;
+
+function startPressureTimer() {
+  clearTimeout(pressureTimer);
+  if (levelIndex !== 1) return;
+
+  pressureTimer = setTimeout(() => {
+    launchButton.disabled = true;
+    for (const button of ballastControls.querySelectorAll("button")) {
+      button.disabled = true;
+    }
+    alignmentStatus.textContent = "Pressure limit reached! Click Restart.";
+  }, 24000);
+}
+
+startPressureTimer();
