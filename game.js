@@ -126,6 +126,11 @@ ctx.fillText("Start rig", startRig.x, startRig.y + 48);
 drawCurrentLeg();
 // The rig has 8 positions, like a compass. Notch 0 points straight up.
 let mirrorNotch = 0;
+let heatOffset = 0;
+
+function effectiveNotch() {
+  return (mirrorNotch + heatOffset) % 8;
+}
 const targetNotch = 2;
 
 function notchAngle(notch) {
@@ -133,7 +138,7 @@ function notchAngle(notch) {
 }
 
 function drawMirror() {
-  const angle = notchAngle(mirrorNotch);
+  const angle = notchAngle(effectiveNotch());
 
   // Draw the gold arm from the centre of the ring.
   ctx.strokeStyle = "#ffd479";
@@ -193,7 +198,7 @@ alignmentStatus.setAttribute("role", "status");
 ballastControls.after(alignmentStatus);
 
 function updateAlignmentStatus() {
-  alignmentStatus.textContent = mirrorNotch === targetNotch
+  alignmentStatus.textContent = effectiveNotch() === targetNotch
     ? "Mirror aligned. Ready to chart the lane."
     : "Turn the mirror toward the gold diamond.";
 }
@@ -213,7 +218,7 @@ function drawVessel(x, y) {
 }
 
 launchButton.addEventListener("click", () => {
-  if (mirrorNotch !== targetNotch) {
+  if (effectiveNotch() !== targetNotch) {
     alignmentStatus.textContent = "Align the mirror before launching.";
     return;
   }
@@ -320,3 +325,14 @@ launchButton.after(restartButton);
 restartButton.addEventListener("click", () => {
   window.location.reload();
 });
+if (levelIndex === 1) {
+  setInterval(() => {
+    heatOffset = 1 - heatOffset;
+
+    if (!launchButton.disabled) {
+      drawCurrentLeg();
+      drawMirror();
+      updateAlignmentStatus();
+    }
+  }, 5000);
+}
