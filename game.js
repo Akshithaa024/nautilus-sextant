@@ -211,3 +211,44 @@ launchButton.addEventListener("click", () => {
 
   requestAnimationFrame(animateCrossing);
 });
+const scene = document.createElement("div");
+scene.style.position = "relative";
+canvas.before(scene);
+scene.appendChild(canvas);
+
+const fishLayer = document.createElement("canvas");
+fishLayer.width = canvas.width;
+fishLayer.height = canvas.height;
+fishLayer.style.cssText =
+  "position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;";
+fishLayer.setAttribute("aria-hidden", "true");
+scene.appendChild(fishLayer);
+
+const fishCtx = fishLayer.getContext("2d");
+const shoal = { x: (startRig.x + beacon.x) / 2, y: startRig.y };
+
+function animateShoal(time) {
+  shoal.y = startRig.y + 65 * Math.sin(time / 1000);
+  fishCtx.clearRect(0, 0, fishLayer.width, fishLayer.height);
+  fishCtx.fillStyle = "#ffab83";
+
+  for (const [dx, dy] of [[-12, -7], [8, 0], [-12, 7]]) {
+    const x = shoal.x + dx;
+    const y = shoal.y + dy;
+
+    fishCtx.beginPath();
+    fishCtx.ellipse(x, y, 7, 3, 0, 0, Math.PI * 2);
+    fishCtx.fill();
+
+    fishCtx.beginPath();
+    fishCtx.moveTo(x - 5, y);
+    fishCtx.lineTo(x - 11, y - 3);
+    fishCtx.lineTo(x - 11, y + 3);
+    fishCtx.closePath();
+    fishCtx.fill();
+  }
+
+  requestAnimationFrame(animateShoal);
+}
+
+requestAnimationFrame(animateShoal);
