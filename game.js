@@ -120,7 +120,7 @@ const nextLevelIndex = (levelIndex + 1) % levels.length;
 levelButton.textContent =
   `Open Level ${nextLevelIndex + 1} · ${levels[nextLevelIndex].name}`;
 canvas.before(levelButton);
-
+levelButton.hidden = true;
 levelButton.onclick = () => {
   location.hash = levelHashes[nextLevelIndex];
   location.reload();
@@ -365,7 +365,15 @@ if (laneButton) {
         alignmentStatus.textContent = "Relay reached! Align the mirror again.";
         startPressureTimer();
       } else {
-        alignmentStatus.textContent = `${currentLevel.name} complete! Beacon reached.`;
+        if (levelIndex === levels.length - 1) {
+  alignmentStatus.textContent = "Expedition complete! You reached the final beacon.";
+  levelButton.textContent = "Play again from Level 1";
+} else {
+  alignmentStatus.textContent = `${currentLevel.name} complete! Beacon reached.`;
+  levelButton.textContent = `Next chart: ${levels[nextLevelIndex].name}`;
+}
+
+levelButton.hidden = false;
       }
     }
   }
