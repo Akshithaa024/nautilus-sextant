@@ -233,6 +233,10 @@ canvas.after(ballastControls);
 function turnMirror(step) {
   // Move one notch around the eight-position ring.
   mirrorNotch = (mirrorNotch + step + 8) % 8;
+  if (levelIndex === 3) {
+  const nextSetting = beacon.ballastNotch ?? 0;
+  beacon.ballastNotch = (nextSetting - step + 8) % 8;
+}
 
   // Paint over the old arm before drawing the new one.
   ctx.fillStyle = "#10333d";
@@ -322,7 +326,7 @@ launchButton.addEventListener("click", () => {
 targetNotch = 2;
 if (laneButton) laneButton.hidden = true;
         beacon = currentLevel.rigs[leg + 1];
-        mirrorNotch = 0;
+        mirrorNotch = startRig.ballastNotch ?? 0;
         shoal.x = (startRig.x + beacon.x) / 2;
 
         drawCurrentLeg();
@@ -460,7 +464,8 @@ function showReadings() {
   let phase = thermalOffset(leg) ? "Expansion (+1)" : "Contraction (+0)";
   if (levelIndex === 3) {
   const nextPhase = thermalOffset(leg + 1) ? "Expansion" : "Contraction";
-  phase += ` • Next rig: ${nextPhase}`;
+  const nextBallast = beacon.ballastNotch ?? 0;
+phase += ` • Next rig: ${nextPhase} • Next ballast: ${nextBallast}/8`;
 }
   let pressureText = "Timer off";
 
