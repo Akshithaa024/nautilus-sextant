@@ -85,11 +85,32 @@ levels.push({
     { x: 710, y: 170 }
   ]
 });
-
+levels.push({
+  name: "The Last Meridian",
+  rigs: [
+    { x: 70,  y: 165 },
+    { x: 230, y: 90 },
+    { x: 400, y: 165 },
+    { x: 565, y: 90 },
+    { x: 730, y: 165 }
+  ],
+  lowerRigs: {
+    0: { x: 230, y: 230 },
+    2: { x: 565, y: 230 }
+  }
+});
 const levelHashes = levels.map((level, index) => `#level${index + 1}`);
 const levelIndex = Math.max(0, levelHashes.indexOf(location.hash));
 const currentLevel = levels[levelIndex];
 let leg = 0;
+function activeLowerRig() {
+  if (currentLevel.lowerRigs) {
+    return currentLevel.lowerRigs[leg];
+  }
+
+  // Level 3 has one fork on its opening leg.
+  return leg === 0 ? currentLevel.lowerRig : undefined;
+}
 let startRig = currentLevel.rigs[leg];
 let beacon = currentLevel.rigs[leg + 1];
 
@@ -108,8 +129,8 @@ function drawCurrentLeg() {
   drawTrench();
   drawVent(140, 265);
   drawVent(640, 245);
-  if (currentLevel.lowerRig && leg === 0) {
-  const [entry, upperRig, exit] = currentLevel.rigs;
+  if (activeLowerRig()) {
+  const [entry, upperRig, exit] = currentLevel.rigs.slice(leg, leg + 3);
   const lowerRig = currentLevel.lowerRig;
 
   ctx.save();
@@ -134,7 +155,8 @@ function drawCurrentLeg() {
   ctx.font = "14px Arial";
   ctx.textAlign = "center";
   ctx.fillText("Lower relay", lowerRig.x, lowerRig.y + 25);
-  ctx.fillText("Beacon", exit.x, exit.y + 25);
+  const exitLabel = leg + 2 === currentLevel.rigs.length - 1 ? "Beacon" : "Relay";
+ctx.fillText(exitLabel, exit.x, exit.y + 25);
   ctx.restore();
 }
     // Draw the sea lane between the two points.
@@ -323,8 +345,12 @@ launchButton.addEventListener("click", () => {
             if (leg + 2 < currentLevel.rigs.length) {
         leg += 1;
         startRig = beacon;
-targetNotch = 2;
-if (laneButton) laneButton.hidden = true;
+targetNotch = activeLowerRig() ? 1 : 2;
+
+if (laneButton) {
+  laneButton.hidden = !activeLowerRig();
+  laneButton.textContent = "Switch to lower lane";
+}
         beacon = currentLevel.rigs[leg + 1];
         mirrorNotch = startRig.ballastNotch ?? 0;
         shoal.x = (startRig.x + beacon.x) / 2;
@@ -365,7 +391,7 @@ const fishOffsets = [[-12, -7], [8, 0], [-12, 7]];
 const lowerShoal = { x: 0, y: 0 };
 
 function visibleShoals() {
-  return currentLevel.lowerRig && leg === 0 ? [shoal, lowerShoal] : [shoal];
+  return activeLowerRig() ? [shoal, lowerShoal] : [shoal];
 }
 
 function positionShoal(group, destination, time, phase) {
@@ -397,8 +423,8 @@ function drawShoal(group) {
 function animateShoal(time) {
   fishCtx.clearRect(0, 0, fishLayer.width, fishLayer.height);
 
-  if (currentLevel.lowerRig && leg === 0) {
-    positionShoal(shoal, currentLevel.rigs[1], time, 0);
+  if (activeLowerRig() && leg === 0) {
+    positionShoal(shoal, 	currentLevel.rigs[leg + 1], time, 0);
     positionShoal(lowerShoal, currentLevel.lowerRig, time, Math.PI / 2);
   } else {
     positionShoal(shoal, beacon, time, 0);
